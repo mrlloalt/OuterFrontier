@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &7738011980312469991
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 500
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 500
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 500
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1994
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 32218
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.000000021855694
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      propertyPath: m_Name
+      value: "P\xE9DeCabra"
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6550025726746108460}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e64928738894719499cda3bf13bc432b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8957893045265710817}
+  m_SourcePrefab: {fileID: 100100000, guid: e64928738894719499cda3bf13bc432b, type: 3}
+--- !u!1 &7467981056234282166 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e64928738894719499cda3bf13bc432b, type: 3}
+  m_PrefabInstance: {fileID: 7738011980312469991}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &6550025726746108460
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7467981056234282166}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.28329256, y: 0.08407873, z: 1.4064122}
+  m_Center: {x: -0.08187418, y: -6.110773e-16, z: 0.17200297}
+--- !u!114 &8957893045265710817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7467981056234282166}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20badeabb27b41a43a3ff32f9ff9de87, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickableItem
+  itemType: 33
+  itemName: "P\xE9 De Cabra"
+  itemID: 34
+  quantity: 1

@@ -39,6 +39,8 @@ public class GameOverManager : MonoBehaviour
     private bool adultDeath;
     private TMP_Text endingTitle;
     private string originalTitleText;
+    private GameOverScreen customScreen;
+    private TMP_Text sceneTimerText;
 
     void Awake()
     {
@@ -67,6 +69,12 @@ public class GameOverManager : MonoBehaviour
 
     public void ResetState()
     {
+        if (customScreen != null)
+        {
+            Destroy(customScreen.gameObject);
+            customScreen = null;
+            timerText = sceneTimerText;
+        }
         IsGameOver = false;
         Time.timeScale = 1f;
         adultDeath = false;
@@ -111,11 +119,6 @@ public class GameOverManager : MonoBehaviour
     {
         if (IsGameOver) return;
         if (DebugManager.GodMode) return;
-
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        PlayerMovement playerMovement = player != null ? player.GetComponent<PlayerMovement>() : null;
-        if (playerMovement != null) playerMovement.PlayDeathAnimation();
-
         IsGameOver = true;
         SaveManager.CaptureRestart();
         this.autoRestart = enableAutoRestart;
@@ -194,8 +197,17 @@ public class GameOverManager : MonoBehaviour
         }
         else yield return new WaitForSecondsRealtime(0.5f);
 
-        // 3. Mostra o painel de Game Over
-        if (gameOverPanel != null)
+        // 3. Mostra a tela de Game Over (nova, montada por código; se faltarem os sprites usa o painel da cena)
+        GameOverScreen custom = GameOverScreen.TryCreate(adultDeath, FindButtonFont(), RestartGame, ReturnToMenu);
+        if (custom != null)
+        {
+            customScreen = custom;
+            if (gameOverPanel != null) gameOverPanel.SetActive(false);
+            sceneTimerText = timerText;
+            timerText = custom.TimerLabel;
+            yield return StartCoroutine(custom.FadeIn(fadeInDuration));
+        }
+        else if (gameOverPanel != null)
         {
             gameOverPanel.SetActive(true);
             gameOverPanel.transform.SetAsLastSibling();
@@ -237,6 +249,18 @@ public class GameOverManager : MonoBehaviour
         {
             if (timerText != null) timerText.text = "";
         }
+    }
+
+    // Pega a fonte dos botoes/textos do painel antigo para a tela nova combinar com o resto do jogo
+    private TMP_FontAsset FindButtonFont()
+    {
+        if (gameOverPanel == null) return null;
+        foreach (TMP_Text candidate in gameOverPanel.GetComponentsInChildren<TMP_Text>(true))
+            if (candidate != null && candidate.font != null && candidate.GetComponentInParent<Button>(true) != null)
+                return candidate.font;
+        foreach (TMP_Text candidate in gameOverPanel.GetComponentsInChildren<TMP_Text>(true))
+            if (candidate != null && candidate.font != null) return candidate.font;
+        return null;
     }
 
     IEnumerator GameOverSequence()

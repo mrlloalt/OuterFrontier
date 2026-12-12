@@ -22,14 +22,15 @@ public class HotbarController : MonoBehaviour
     public Sprite[] iconSprites;
 
     int selectedIndex = -1;
-    float nextDropTime;
 
-    // Item do slot selecionado (null se a mão estiver vazia)
     public ItemType? SelectedItem =>
-        selectedIndex >= 0 && selectedIndex < slots.Count ? slots[selectedIndex] : null;
+        (selectedIndex >= 0 && selectedIndex < slots.Count) ? slots[selectedIndex] : null;
+
+    float nextDropTime;
     PlayerSanity playerSanity;
     PlayerWarmth playerWarmth;
-    private PlayerOxygen playerOxygen;   // NOVO campo da classe
+    PlayerOxygen playerOxygen;
+    PlayerHunger playerHunger;
 
     void Awake()
     {
@@ -38,37 +39,26 @@ public class HotbarController : MonoBehaviour
         if (hud == null) hud = FindFirstObjectByType<GameplayHUD>();
         playerSanity = GetComponent<PlayerSanity>();
         playerWarmth = GetComponent<PlayerWarmth>();
-        playerOxygen = GetComponent<PlayerOxygen>();   // NOVO
+        playerOxygen = GetComponent<PlayerOxygen>();
+        playerHunger = GetComponent<PlayerHunger>();
 
-        while (slots.Count < PlayerInventory.EquipmentSlotCount) slots.Add(null);
+        while (slots.Count < PlayerInventory.EquipmentSlotCount)
+            slots.Add(null);
+
         SelectSlot(0);
     }
 
     void OnEnable()
     {
-        if (inventory != null)
-        {
-            inventory.OnInventoryChanged += SyncFromInventory;
-            inventory.OnItemAutoEquipped += HandleItemAutoEquipped; // NOVO
-        }
+        if (inventory != null) inventory.OnInventoryChanged += SyncFromInventory;
     }
 
     void OnDisable()
     {
-        if (inventory != null)
-        {
-            inventory.OnInventoryChanged -= SyncFromInventory;
-            inventory.OnItemAutoEquipped -= HandleItemAutoEquipped; // NOVO
-        }
+        if (inventory != null) inventory.OnInventoryChanged -= SyncFromInventory;
     }
 
     void Start() { SyncFromInventory(); }
-
-    // NOVO: Muda a seleção quando um item é equipado automaticamente
-    void HandleItemAutoEquipped(int slotIndex)
-    {
-        SelectSlot(slotIndex);
-    }
 
     void Update()
     {
@@ -113,7 +103,6 @@ public class HotbarController : MonoBehaviour
         if (KeyBindings.GetDown(GameAction.HotbarDrop)) DropSelected();
     }
 
-    // Q dropa 1 unidade; Ctrl + Q dropa a pilha inteira
     public void DropSelected()
     {
         if (inventory == null) return;
@@ -162,8 +151,10 @@ public class HotbarController : MonoBehaviour
 
         if (selectedIndex >= 0 && selectedIndex < slots.Count && slots[selectedIndex].HasValue)
         {
-            string itemName = slots[selectedIndex].Value.ToString();
+            ItemType currentType = slots[selectedIndex].Value;
+            string itemName = currentType.ToString();
             itemName = System.Text.RegularExpressions.Regex.Replace(itemName, "([a-z])([A-Z])", "$1 $2");
+            itemName += RefillableContainers.GetStatusLabel(inventory, currentType);
             hud.ShowItemName(itemName);
         }
         else
@@ -180,24 +171,13 @@ public class HotbarController : MonoBehaviour
 
         switch (item)
         {
-            case ItemType.Battery:
+            case ItemType.SubistanciaLuminosa:
                 if (flashlight != null && inventory != null)
                 {
                     if (inventory.TryConsumeEquippedItem(selectedIndex))
                     {
                         flashlight.Recharge(100f);
                         Debug.Log("[HOTBAR] Bateria usada do slot equipado.");
-                    }
-                }
-                break;
-
-            case ItemType.MedicalKit:
-                if (playerSanity != null && inventory != null)
-                {
-                    if (inventory.TryConsumeEquippedItem(selectedIndex))
-                    {
-                        playerSanity.RecoverSanity(medicalKitHealAmount);
-                        Debug.Log($"[HOTBAR] Kit médico usado. +{medicalKitHealAmount} de sanidade.");
                     }
                 }
                 break;
@@ -213,30 +193,48 @@ public class HotbarController : MonoBehaviour
                 }
                 break;
 
-            // NOVO: Bebida Quente
-            case ItemType.WarmDrink:
-                if (playerWarmth != null && inventory != null)
+            case ItemType.AguaPotavel:
+                if (inventory != null && RefillableContainers.TryConsumeCharge(inventory, item))
                 {
-                    if (inventory.TryConsumeEquippedItem(selectedIndex))
-                    {
-                        playerWarmth.currentWarmth = Mathf.Min(playerWarmth.currentWarmth + 50f, playerWarmth.maxWarmth);
-                        Debug.Log("[HOTBAR] Bebida quente usada.");
-                    }
+                    if (playerHunger != null) playerHunger.RestoreHunger(10f);
+                    UpdateItemNameDisplay();
                 }
                 break;
 
-            // NOVO: Cilindro de Oxigênio
-            case ItemType.OxygenTank:
-                var oxygen = GetComponent<PlayerOxygen>();
-                if (oxygen != null && inventory != null)
+            case ItemType.GarrafaTermica:
+                if (playerWarmth != null && inventory != null && RefillableContainers.TryConsumeCharge(inventory, item))
                 {
-                    if (inventory.TryConsumeEquippedItem(selectedIndex))
-                    {
-                        oxygen.RestoreOxygen(50f);
-                        Debug.Log("[HOTBAR] Oxigênio recarregado.");
-                    }
+                    playerWarmth.RestoreWarmth(40f);
+                    UpdateItemNameDisplay();
                 }
                 break;
+
+            case ItemType.CilindroDeOxigenio:
+                if (playerOxygen != null && inventory != null && RefillableContainers.TryConsumeCharge(inventory, item))
+                {
+                    playerOxygen.RestoreOxygen(40f);
+                    UpdateItemNameDisplay();
+                }
+                break;
+
+            case ItemType.PeDeCabra:
+                break;
+        }
+    }
+
+    void UseCrowbar()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        if (Physics.Raycast(cam.transform.position, cam.transform.forward, out RaycastHit hit, 2.5f))
+        {
+            var target = hit.collider.GetComponentInParent<ICrowbarInteractable>();
+            if (target != null)
+            {
+                target.OnCrowbarUse();
+                Debug.Log($"[HOTBAR] Pé de cabra usado em: {hit.collider.name}");
+            }
         }
     }
 
@@ -266,6 +264,8 @@ public class HotbarController : MonoBehaviour
     {
         for (int i = 0; i < iconTypes.Length && i < iconSprites.Length; i++)
             if (iconTypes[i] == type) return iconSprites[i];
-        return null;
+
+        var def = ItemDatabase.Get(type);
+        return def != null ? def.icon : null;
     }
 }

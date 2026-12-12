@@ -111,10 +111,7 @@ public static class SaveManager
         session = null;
         restartScene = null;
         collected.Clear();
-        ItemRespawnTimers.Clear();
         PlayTime = 0f;
-        QuestManager.ResetProgress();
-        AdultStatusManager.ResetForNewGame();
     }
 
     // =========================================================
@@ -290,9 +287,6 @@ public static class SaveManager
         }
 
         d.collectedItems = new List<string>(collected);
-        d.itemRespawns = ItemRespawnTimers.Export();
-        QuestManager.ExportToSave(d);
-        AdultStatusManager.ExportToSave(d);
         return d;
     }
 
@@ -364,7 +358,6 @@ public static class SaveManager
             ChestStorageManager.ResetAll();
             /// ================
             PlayerHunger.ResetSavedHunger();
-            AdultStatusManager.ResetForNewGame();
             SceneManager.LoadScene(scene);
             return true;
         }
@@ -389,17 +382,12 @@ public static class SaveManager
         collected.Clear();
         if (d.collectedItems != null)
             foreach (string id in d.collectedItems) collected.Add(id);
-        ItemRespawnTimers.Import(d.itemRespawns);
 
         // Zera os estados estaticos da sessao anterior
         Time.timeScale = 1f;
         HidingSpot.ResetHidingState();
         PlayerInventory.ResetAll();
         PlayerHunger.ResetSavedHunger();
-
-        // Antes de carregar a cena, para nao contar a chegada na sessao anterior
-        QuestManager.ImportFromSave(d);
-        AdultStatusManager.ImportFromSave(d);
 
         SceneManager.LoadScene(d.sceneName);
         return true;

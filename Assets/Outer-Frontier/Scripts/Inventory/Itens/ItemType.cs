@@ -5,7 +5,6 @@ public enum ItemType
 {
     // Natureza
     FungoComum,
-    FungoDeTronco,
     FungoLunaSonos,
     LuminousFungus,
     Fibra,
@@ -24,6 +23,7 @@ public enum ItemType
     Componentes,
     Couro,
     Localizador,
+    Receita,
 
     // Itens de Crafting Básico
     Vidro,
@@ -35,7 +35,6 @@ public enum ItemType
     Latão,
     FiosDeCobre,
     Engrenagem,
-    AguaPotavel,
 
     // Itens de Medicina
     SopaDeCogumelo,
@@ -43,6 +42,7 @@ public enum ItemType
     SopaDeCogumeloComCarne,
     SubistanciaLuminosa,
     SubistanciaCalmante,
+    AguaPotavel,
 
     // Ferramentas
     GarrafaTermica,
@@ -50,9 +50,11 @@ public enum ItemType
     PeDeCabra,
     Comunicador,
 
-    Key,
+    ModuloDeEnergia,
+    Dicas,
     Battery,
     MedicalKit,
+    Key,
     WarmDrink,
     OxygenTank,
     Wood,

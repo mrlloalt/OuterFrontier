@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &5314732379873620148
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 20000
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 20000
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 20000
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3077
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 38
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 33130
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071067
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      propertyPath: m_Name
+      value: Tecido
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2308711146820475149}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8553209598905839929}
+  m_SourcePrefab: {fileID: 100100000, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+--- !u!1 &4972203929332813285 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e24386bbb880e9540a58edf02b84687a, type: 3}
+  m_PrefabInstance: {fileID: 5314732379873620148}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &2308711146820475149
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4972203929332813285}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.021312304, y: 0.030932086, z: 0.00036658024}
+  m_Center: {x: -0.00007420732, y: 0.00009365006, z: 0.0001746244}
+--- !u!114 &8553209598905839929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4972203929332813285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20badeabb27b41a43a3ff32f9ff9de87, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickableItem
+  itemType: 20
+  itemName: Tecido
+  itemID: 21
+  quantity: 1

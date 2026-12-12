@@ -65,7 +65,7 @@ public class StoryIntroManager : MonoBehaviour
             // Ao voltar à cabana em uma sessão já iniciada, preserva os controles normais.
             PlayerMovement.CanRun = true;
             Flashlight.CanUse = true;
-            InventoryUI.CanOpen = true;
+            
             return;
         }
 
@@ -73,7 +73,7 @@ public class StoryIntroManager : MonoBehaviour
         // Na primeira visita à cabana, a introdução libera esses recursos depois.
         PlayerMovement.CanRun = false;
         Flashlight.CanUse = false;
-        InventoryUI.CanOpen = false;
+        
     }
 
     private void Update()
@@ -202,7 +202,7 @@ public class StoryIntroManager : MonoBehaviour
         PlayerMovement.SetControlsLocked(locked);
         PlayerMovement.CanRun = !locked;
         Flashlight.CanUse = !locked;
-        InventoryUI.CanOpen = !locked;
+        
     }
 
     private void OnDestroy()

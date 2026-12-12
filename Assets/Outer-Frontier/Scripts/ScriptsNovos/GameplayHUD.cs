@@ -85,7 +85,7 @@ public class GameplayHUD : MonoBehaviour
     private CanvasGroup centerNotificationGroup;
     private float centerNotificationTimer = 0f;
 
-    // NOVO: Notificação Canto Superior Direito (Oxigênio Vazio)
+    // Notificação Canto Superior Direito (Oxigênio Vazio)
     private TMP_Text topRightNotificationText;
     private CanvasGroup topRightNotificationGroup;
     private float topRightNotificationTimer = 0f;
@@ -237,7 +237,7 @@ public class GameplayHUD : MonoBehaviour
         FindPlayerStats();
 
         UpdateCenterNotification();
-        UpdateTopRightNotification(); // NOVO
+        UpdateTopRightNotification();
 
         bool inCabinBeforeFirstExit = SceneManager.GetActiveScene().name == safeSceneName && !StoryIntroManager.CabinExited;
 
@@ -249,7 +249,8 @@ public class GameplayHUD : MonoBehaviour
                             WalkieTalkieUI.IsOpen ||
                             CraftingNpc.IsMenuOpen ||
                             PauseManager.IsPaused ||
-                            SimpleDialogueUI.IsOpen;
+                            SimpleDialogueUI.IsOpen ||
+                            StorageChest.IsChestOpen;
 
         float desiredAlpha = isUiBlocking ? 0f : 1f;
 
@@ -356,7 +357,7 @@ public class GameplayHUD : MonoBehaviour
         }
     }
 
-    // --- NOVO: NOTIFICAÇÃO CANTO SUPERIOR DIREITO (Oxigênio Vazio) ---
+    // --- NOTIFICAÇÃO CANTO SUPERIOR DIREITO (Oxigênio Vazio) ---
     public void ShowTopRightNotification(string text, TMP_FontAsset customFont = null)
     {
         if (topRightNotificationText == null)

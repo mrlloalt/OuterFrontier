@@ -49,9 +49,8 @@ public sealed class InventorySlotView : MonoBehaviour, IPointerClickHandler, IBe
         if (iconImage != null) iconImage.raycastTarget = false;
         if (itemLabel != null) itemLabel.raycastTarget = false;
         if (quantityLabel != null) quantityLabel.raycastTarget = false;
-        if (numberLabel != null) numberLabel.raycastTarget = false;
-
         if (numberLabel != null) numberLabel.text = equipmentNumber.ToString();
+        if (numberLabel != null) numberLabel.raycastTarget = false;
     }
 
     private void EnsureIconImage()
@@ -136,27 +135,55 @@ public sealed class InventorySlotView : MonoBehaviour, IPointerClickHandler, IBe
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (!item.HasValue) return;
+        // Ignora botão direito/meio e impede criar cópia duplicada
+        if (eventData.button != PointerEventData.InputButton.Left || !item.HasValue || dragVisual != null)
+            return;
+
         colorBeforeDrag = background.color;
         slotCanvasGroup.alpha = 0.25f;
         background.color = new Color(colorBeforeDrag.r, colorBeforeDrag.g, colorBeforeDrag.b, 0.45f);
         CreateDragVisual(eventData);
     }
 
-    public void OnDrag(PointerEventData eventData) { UpdateDragVisualPosition(eventData); }
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left || dragVisual == null)
+            return;
+
+        UpdateDragVisualPosition(eventData);
+    }
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        if (item.HasValue) background.color = colorBeforeDrag;
-        if (slotCanvasGroup != null) slotCanvasGroup.alpha = 1f;
-        if (dragVisual != null) Destroy(dragVisual);
-        dragVisual = null;
-        dragVisualRect = null;
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+
+        CleanupDragVisual();
         if (owner != null) owner.UpdateUI();
+    }
+
+    private void OnDisable()
+    {
+        // Destrói o preview se o inventário ou baú fechar durante um arraste
+        CleanupDragVisual();
+    }
+
+    private void CleanupDragVisual()
+    {
+        if (item.HasValue && background != null) background.color = colorBeforeDrag;
+        if (slotCanvasGroup != null) slotCanvasGroup.alpha = 1f;
+        if (dragVisual != null)
+        {
+            Destroy(dragVisual);
+            dragVisual = null;
+        }
+        dragVisualRect = null;
     }
 
     public void OnDrop(PointerEventData eventData)
     {
+        if (eventData.button != PointerEventData.InputButton.Left) return;
+
         InventorySlotView source = eventData.pointerDrag != null ? eventData.pointerDrag.GetComponent<InventorySlotView>() : null;
         if (source != null && source.item.HasValue && owner != null) owner.HandleSlotDrop(source, this);
     }

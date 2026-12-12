@@ -2051,7 +2051,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.9975641
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_LocalRotation.x
@@ -2059,7 +2059,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.06975647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_LocalRotation.z
@@ -2071,7 +2071,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: -8
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 11241551234278149bdd15ed53662355, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -6922,6 +6922,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -4209607626099520019, guid: 079f0289e7820464c8e846217dbcda81, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1826946929}
+    - targetCorrespondingSourceObject: {fileID: -4209607626099520019, guid: 079f0289e7820464c8e846217dbcda81, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1826946930}
   m_SourcePrefab: {fileID: 100100000, guid: 079f0289e7820464c8e846217dbcda81, type: 3}
 --- !u!4 &865264008 stripped
 Transform:
@@ -15356,6 +15359,7 @@ GameObject:
   - component: {fileID: 1767177456}
   - component: {fileID: 1767177454}
   - component: {fileID: 1767177453}
+  - component: {fileID: 1767177458}
   m_Layer: 6
   m_Name: ponto_de_oxigenio (1)
   m_TagString: Untagged
@@ -15474,6 +15478,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1767177451}
   m_Mesh: {fileID: 2934909755170754829, guid: 079f0289e7820464c8e846217dbcda81, type: 3}
+--- !u!114 &1767177458
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767177451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8c1c2af62d49746bcf8a4f7022ecbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RefillStation
+  stationType: 2
+  holdDuration: 1.5
+  wrongItemText: Equipe o recipiente vazio correspondente na Hotbar
+  alreadyFullText: "Este recipiente j\xE1 est\xE1 cheio"
+  readyPrompt: "Segure [Bot\xE3o Direito] para reabastecer"
+  progressText: Reabastecendo...
+  onRefilled:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1794584565
 GameObject:
   m_ObjectHideFlags: 0
@@ -15835,6 +15860,27 @@ MonoBehaviour:
   currentOxygen: 100
   transferRate: 15
   notificationFont: {fileID: 11400000, guid: 43f1e515a01c1ad438457e0699f3458a, type: 2}
+--- !u!114 &1826946930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 865264012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8c1c2af62d49746bcf8a4f7022ecbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RefillStation
+  stationType: 2
+  holdDuration: 1.5
+  wrongItemText: Equipe o recipiente vazio correspondente na Hotbar
+  alreadyFullText: "Este recipiente j\xE1 est\xE1 cheio"
+  readyPrompt: "Segure [Bot\xE3o Direito] para reabastecer"
+  progressText: Reabastecendo...
+  onRefilled:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1831934221
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
@@ -27,13 +26,13 @@ public sealed class InventoryUI : MonoBehaviour
 
     private Button useButton;
     private PlayerSanity playerSanity;
+    private PlayerHunger playerHunger;
+    private PlayerOxygen playerOxygen;
+    private PlayerWarmth playerWarmth;
     private GameObject equipmentHudRoot;
 
-    public static bool IsOpen { get; private set; } = false;
     public static bool IsAnyOpen => IsOpen;
-
-    // NOVO: Impede de abrir o inventário na introdução
-    public static bool CanOpen { get; set; } = true;
+    public static bool IsOpen { get; private set; } = false;
 
     private PlayerInventory playerInventory;
     private bool isOpen;
@@ -50,8 +49,6 @@ public sealed class InventoryUI : MonoBehaviour
     private readonly List<InventorySlotView> equipmentSlotViews = new List<InventorySlotView>();
     private readonly List<ItemType?> slotOrder = new List<ItemType?>();
     private ItemType? selectedItem;
-    private PlayerWarmth playerWarmth;
-    private PlayerOxygen playerOxygen;
 
     private void Start()
     {
@@ -61,8 +58,9 @@ public sealed class InventoryUI : MonoBehaviour
         {
             playerInventory = player.GetComponentInParent<PlayerInventory>();
             playerSanity = player.GetComponentInParent<PlayerSanity>();
-            playerWarmth = player.GetComponentsInParent<PlayerWarmth>().FirstOrDefault();
-            playerOxygen = player.GetComponentsInParent<PlayerOxygen>().FirstOrDefault();
+            playerHunger = player.GetComponentInParent<PlayerHunger>();
+            playerOxygen = player.GetComponentInParent<PlayerOxygen>();
+            playerWarmth = player.GetComponentInParent<PlayerWarmth>();
         }
 
         if (playerInventory != null) playerInventory.OnInventoryChanged += UpdateUI;
@@ -80,16 +78,12 @@ public sealed class InventoryUI : MonoBehaviour
 
     private void Update()
     {
-        // MUDANÇA AQUI: Adicionado o "!CanOpen"
-        if (!CanOpen || PauseManager.IsPaused || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen) return;
+        if (PauseManager.IsPaused || CraftingNpc.IsMenuOpen || StorageChest.IsChestOpen) return;
         if (KeyBindings.GetDown(GameAction.Inventory)) ToggleInventory();
     }
 
     public void ToggleInventory()
     {
-        if (!CanOpen || PauseManager.IsPaused || CraftingNpc.IsMenuOpen ||
-            StorageChest.IsChestOpen || WalkieTalkieUI.IsOpen ||
-            GameOverManager.IsGameOver) return;
         if (screenRoot == null) return;
 
         isOpen = !isOpen;
@@ -99,14 +93,6 @@ public sealed class InventoryUI : MonoBehaviour
         if (equipmentHudRoot != null) equipmentHudRoot.SetActive(isOpen);
 
         if (isOpen) UpdateUI();
-    }
-
-    public void CloseInventory()
-    {
-        isOpen = false;
-        IsOpen = false;
-        if (screenRoot != null) screenRoot.SetActive(false);
-        if (equipmentHudRoot != null) equipmentHudRoot.SetActive(false);
     }
 
     public void UpdateUI()
@@ -284,48 +270,132 @@ public sealed class InventoryUI : MonoBehaviour
     private void ShowDetails(ItemType item)
     {
         if (detailName == null || playerInventory == null) return;
-        detailName.text = item == ItemType.Key ? "Chaves" : GetItemName(item);
+
+        string baseName = item == ItemType.Key ? "Chaves" : GetItemName(item);
+        detailName.text = baseName + RefillableContainers.GetStatusLabel(playerInventory, item);
         detailQuantity.text = $"Mochila: {GetCount(item)}    •    Equipado: {GetEquippedCount(item)}";
+
         string description = null;
         foreach (ItemDescription entry in itemDescriptions)
             if (entry != null && entry.item == item) { description = entry.description; break; }
         detailDescription.text = string.IsNullOrWhiteSpace(description) ? GetDefaultDescription(item) : description;
 
-        if (useButton != null) useButton.gameObject.SetActive(IsConsumable(item));
+        if (useButton != null)
+        {
+            bool canUse = IsConsumable(item) &&
+                          (!RefillableContainers.IsRefillable(item) || RefillableContainers.HasFullCharge(playerInventory, item));
+            useButton.gameObject.SetActive(canUse);
+        }
     }
 
     private bool IsConsumable(ItemType item)
     {
-        return item == ItemType.MedicalKit || item == ItemType.Battery || item == ItemType.WarmDrink || item == ItemType.OxygenTank;
+        return item == ItemType.FungoComum ||
+               item == ItemType.FungoLunaSonos ||
+               item == ItemType.LuminousFungus ||
+               item == ItemType.CarneCrua ||
+               item == ItemType.SopaDeCogumelo ||
+               item == ItemType.CarneCozida ||
+               item == ItemType.SopaDeCogumeloComCarne ||
+               item == ItemType.SubistanciaLuminosa ||
+               item == ItemType.SubistanciaCalmante ||
+               item == ItemType.AguaPotavel ||
+               item == ItemType.GarrafaTermica ||
+               item == ItemType.CilindroDeOxigenio;
     }
+
+    private static readonly Dictionary<ItemType, ItemType> ItemReturnAfterUse = new Dictionary<ItemType, ItemType>
+    {
+        { ItemType.SubistanciaCalmante, ItemType.Frasco },
+        { ItemType.SubistanciaLuminosa, ItemType.Frasco },
+        { ItemType.SopaDeCogumeloComCarne, ItemType.RecipienteMetalico }
+    };
 
     private void UseSelectedItem()
     {
         if (!selectedItem.HasValue || playerInventory == null) return;
         ItemType item = selectedItem.Value;
-        if (GetCount(item) <= 0) return;
+        if (GetCount(item) <= 0 && !IsEquipped(item)) return;
 
         bool consumed = false;
         switch (item)
         {
-            case ItemType.MedicalKit:
-                if (playerSanity != null) { playerSanity.RecoverSanity(50f); consumed = true; }
+            case ItemType.FungoComum:
+                if (playerHunger != null) { playerHunger.RestoreHunger(5f); consumed = true; }
                 break;
-            case ItemType.Battery:
-                var flashlight = playerInventory.GetComponent<Flashlight>();
-                if (flashlight != null) { flashlight.Recharge(100f); consumed = true; }
+
+            case ItemType.FungoLunaSonos:
+                if (playerSanity != null) { playerSanity.RecoverSanity(5f); consumed = true; }
                 break;
-            case ItemType.WarmDrink:
-                if (playerWarmth != null) { playerWarmth.RestoreWarmth(50f); consumed = true; }
+
+            case ItemType.LuminousFungus:
+                if (playerSanity != null) { playerSanity.RecoverSanity(-5f); consumed = true; }
                 break;
-            case ItemType.OxygenTank:
-                if (playerOxygen != null) { playerOxygen.RestoreOxygen(50f); consumed = true; }
+
+            case ItemType.CarneCrua:
+                if (playerSanity != null) { playerSanity.RecoverSanity(-10f); consumed = true; }
+                if (playerHunger != null) { playerHunger.RestoreHunger(10f); consumed = true; }
+                break;
+
+            case ItemType.SopaDeCogumelo:
+                if (playerHunger != null) { playerHunger.RestoreHunger(20f); consumed = true; }
+                break;
+
+            case ItemType.CarneCozida:
+                if (playerHunger != null) { playerHunger.RestoreHunger(30f); consumed = true; }
+                break;
+
+            case ItemType.SopaDeCogumeloComCarne:
+                if (playerSanity != null) { playerSanity.RecoverSanity(20f); consumed = true; }
+                if (playerHunger != null) { playerHunger.RestoreHunger(50f); consumed = true; }
+                break;
+
+            case ItemType.SubistanciaLuminosa:
+                var flashlight = playerInventory.GetComponentInChildren<Flashlight>();
+                if (flashlight != null) { flashlight.Recharge(25f); consumed = true; }
+                break;
+
+            case ItemType.SubistanciaCalmante:
+                if (playerSanity != null) { playerSanity.RecoverSanity(20f); consumed = true; }
+                break;
+
+            case ItemType.AguaPotavel:
+                if (playerHunger != null && RefillableContainers.TryConsumeCharge(playerInventory, item))
+                {
+                    playerHunger.RestoreHunger(10f);
+                    consumed = true;
+                }
+                break;
+
+            case ItemType.GarrafaTermica:
+                if (playerWarmth != null && RefillableContainers.TryConsumeCharge(playerInventory, item))
+                {
+                    playerWarmth.RestoreWarmth(40f);
+                    consumed = true;
+                }
+                break;
+
+            case ItemType.CilindroDeOxigenio:
+                if (playerOxygen != null && RefillableContainers.TryConsumeCharge(playerInventory, item))
+                {
+                    playerOxygen.RestoreOxygen(40f);
+                    consumed = true;
+                }
                 break;
         }
 
         if (consumed)
         {
-            playerInventory.TryConsumeItems(new Dictionary<ItemType, int> { { item, 1 } });
+            if (!RefillableContainers.IsRefillable(item))
+            {
+                if (playerInventory.TryConsumeItems(new Dictionary<ItemType, int> { { item, 1 } }))
+                {
+                    if (ItemReturnAfterUse.TryGetValue(item, out ItemType returnedItem))
+                    {
+                        playerInventory.AddItem(returnedItem, 0, 1);
+                    }
+                }
+            }
             UpdateUI();
         }
     }
@@ -367,10 +437,8 @@ public sealed class InventoryUI : MonoBehaviour
 
         switch (item)
         {
-            case ItemType.Battery: return "Uma bateria portátil. Pode ser usada para alimentar dispositivos e também é necessária em algumas receitas.";
             case ItemType.Wood: return "Madeira recolhida durante a exploração. Serve como material para fogueiras e receitas.";
             case ItemType.FungoComum: return "Um fungo silvestre relativamente comum. Pode ser usado no preparo de alimentos e em receitas de fabricação.";
-            case ItemType.FungoDeTronco: return "Fungo que cresce em troncos úmidos. Recurso natural útil para experimentos e fabricação.";
             case ItemType.FungoLunaSonos: return "Fungo raro associado a efeitos calmantes. É ingrediente de uma substância medicinal.";
             case ItemType.LuminousFungus: return "Fungo que emite um brilho suave no escuro. Um recurso incomum encontrado durante a exploração.";
             case ItemType.Fibra: return "Fibras vegetais resistentes, adequadas para criar cordas e outros materiais.";
@@ -394,21 +462,26 @@ public sealed class InventoryUI : MonoBehaviour
             case ItemType.Latão: return "Liga metálica útil para componentes e mecanismos.";
             case ItemType.FiosDeCobre: return "Fios condutores necessários para montar dispositivos eletrônicos.";
             case ItemType.Engrenagem: return "Peça mecânica que transmite movimento em mecanismos e equipamentos.";
-            case ItemType.AguaPotavel: return "Água própria para consumo, também utilizada no preparo de alimentos.";
+            case ItemType.AguaPotavel: return "Água própria para consumo, também utilizada no preparo de alimentos. Pode ser reabastecida em fontes de água.";
             case ItemType.SopaDeCogumelo: return "Refeição preparada com cogumelos e água potável. Recupera as energias durante a jornada.";
             case ItemType.CarneCozida: return "Carne preparada no fogo. Mais adequada para consumo do que a carne crua.";
             case ItemType.SopaDeCogumeloComCarne: return "Refeição reforçada feita com cogumelos e carne. Ideal para uma pausa durante a exploração.";
             case ItemType.SubistanciaLuminosa: return "Substância preparada a partir de materiais luminescentes. Pode ter propriedades especiais.";
             case ItemType.SubistanciaCalmante: return "Preparado calmante feito com fungo Luna-Sonos e um frasco.";
-            case ItemType.GarrafaTermica: return "Recipiente isolado que ajuda a manter bebidas na temperatura adequada.";
-            case ItemType.CilindroDeOxigenio: return "Cilindro portátil para armazenar oxigênio e auxiliar em ambientes de ar limitado.";
+            case ItemType.GarrafaTermica: return "Recipiente isolado que ajuda a manter bebidas na temperatura adequada. Pode ser reabastecida em fontes de calor.";
+            case ItemType.CilindroDeOxigenio: return "Cilindro portátil para armazenar oxigênio e auxiliar em ambientes de ar limitado. Pode ser reabastecido em estações de oxigênio.";
             case ItemType.PeDeCabra: return "Ferramenta robusta para alavancar e abrir objetos presos.";
             case ItemType.Comunicador: return "Dispositivo de comunicação montado com componentes, fios de cobre e uma bateria.";
-            case ItemType.MedicalKit: return "Kit médico para restaurar a sanidade do personagem ao ser coletado.";
             case ItemType.WarmDrink: return "Bebida quente que ajuda a recuperar o calor corporal ao ser coletado.";
             case ItemType.OxygenTank: return "Tanque de oxigênio que restaura o fôlego ao ser coletado.";
-            case ItemType.Key: return playerInventory.GetKeyIDs().Count == 0 ? "Chaves encontradas durante a exploração." : "Chaves encontradas: " + string.Join(", ", playerInventory.GetKeyIDs()) + ".";
+
             default: return $"{GetItemName(item)} carregado pelo personagem. Edite este texto na lista Descrições editáveis do Inspector.";
         }
+    }
+
+    public void CloseInventory()
+    {
+        if (IsOpen)
+            ToggleInventory();
     }
 }

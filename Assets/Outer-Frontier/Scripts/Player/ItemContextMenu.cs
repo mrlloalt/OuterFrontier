@@ -1,4 +1,3 @@
-/// Novo inv
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,11 +6,15 @@ public sealed class ItemContextMenu : MonoBehaviour
 {
     public static ItemContextMenu Instance { get; private set; }
 
-    private RectTransform menuRect;
-    private Button actionButton;
-    private TextMeshProUGUI actionLabel;
-    private Button dropButton;
-    private TextMeshProUGUI dropLabel;
+    [Header("Referências Visuais (Opcional - preenche automático pelo Prefab)")]
+    public RectTransform menuRect;
+    public Button actionButton;
+    public TextMeshProUGUI actionLabel;
+    public Button dropButton;
+    public TextMeshProUGUI dropLabel;
+
+    [Header("Ajuste de Posição")]
+    public Vector2 cursorOffset = new Vector2(6f, -6f);
 
     private InventoryUI ownerUI;
     private PlayerInventory playerInventory;
@@ -25,63 +28,44 @@ public sealed class ItemContextMenu : MonoBehaviour
         ownerUI = ui;
         playerInventory = inventory;
 
-        GameObject panelGO = new GameObject("ItemContextMenu", typeof(RectTransform));
-        panelGO.transform.SetParent(parentCanvas, false);
-        menuRect = panelGO.GetComponent<RectTransform>();
-        menuRect.pivot = new Vector2(0f, 1f);
-        menuRect.sizeDelta = new Vector2(190f, 104f);
+        if (menuRect == null && parentCanvas != null)
+        {
+            Transform foundMenu = parentCanvas.Find("ItemContextMenu");
+            if (foundMenu != null)
+                menuRect = foundMenu.GetComponent<RectTransform>();
+        }
 
-        Image bg = panelGO.AddComponent<Image>();
-        Sprite boxSprite = Resources.Load<Sprite>("UI/HUD/hud_dialog_box");
-        if (boxSprite != null) bg.sprite = boxSprite;
-        bg.color = new Color(0.08f, 0.08f, 0.09f, 0.96f);
+        if (menuRect != null)
+        {
+            if (actionButton == null)
+                actionButton = menuRect.Find("ActionButton")?.GetComponent<Button>();
+            if (actionLabel == null && actionButton != null)
+                actionLabel = actionButton.GetComponentInChildren<TextMeshProUGUI>(true);
 
-        VerticalLayoutGroup layout = panelGO.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(10, 10, 10, 10);
-        layout.spacing = 6f;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
+            if (dropButton == null)
+                dropButton = menuRect.Find("DropButton")?.GetComponent<Button>();
+            if (dropLabel == null && dropButton != null)
+                dropLabel = dropButton.GetComponentInChildren<TextMeshProUGUI>(true);
+        }
+        else
+        {
+            Debug.LogError("[ItemContextMenu] Objeto 'ItemContextMenu' não encontrado dentro do Prefab InventoryUI!");
+            return;
+        }
 
-        actionButton = CreateOptionButton(panelGO.transform, "ActionButton", "Usar", out actionLabel);
-        dropButton = CreateOptionButton(panelGO.transform, "DropButton", "Dropar", out dropLabel);
+        if (actionButton != null)
+        {
+            actionButton.onClick.RemoveListener(OnActionClicked);
+            actionButton.onClick.AddListener(OnActionClicked);
+        }
 
-        actionButton.onClick.AddListener(OnActionClicked);
-        dropButton.onClick.AddListener(OnDropClicked);
+        if (dropButton != null)
+        {
+            dropButton.onClick.RemoveListener(OnDropClicked);
+            dropButton.onClick.AddListener(OnDropClicked);
+        }
 
         Hide();
-    }
-
-    private Button CreateOptionButton(Transform parent, string name, string defaultText, out TextMeshProUGUI label)
-    {
-        GameObject btnGO = new GameObject(name, typeof(RectTransform));
-        btnGO.transform.SetParent(parent, false);
-
-        Image img = btnGO.AddComponent<Image>();
-        img.color = new Color(0.18f, 0.18f, 0.2f, 0.9f);
-
-        Button btn = btnGO.AddComponent<Button>();
-        ColorBlock colors = btn.colors;
-        colors.highlightedColor = new Color(0.82f, 0.18f, 0.16f, 1f);
-        colors.pressedColor = new Color(0.55f, 0.12f, 0.1f, 1f);
-        btn.colors = colors;
-
-        GameObject txtGO = new GameObject("Label", typeof(RectTransform));
-        txtGO.transform.SetParent(btnGO.transform, false);
-        RectTransform txtRT = txtGO.GetComponent<RectTransform>();
-        txtRT.anchorMin = Vector2.zero;
-        txtRT.anchorMax = Vector2.one;
-        txtRT.offsetMin = Vector2.zero;
-        txtRT.offsetMax = Vector2.zero;
-
-        label = txtGO.AddComponent<TextMeshProUGUI>();
-        label.text = defaultText;
-        label.fontSize = 16;
-        label.fontStyle = FontStyles.Bold;
-        label.color = new Color(0.93f, 0.91f, 0.86f, 1f);
-        label.alignment = TextAlignmentOptions.Center;
-        label.raycastTarget = false;
-
-        return btn;
     }
 
     private void Update()
@@ -110,32 +94,39 @@ public sealed class ItemContextMenu : MonoBehaviour
         targetSlot = slot;
         ItemType item = slot.Item;
 
-        if (slot.IsEquipmentSlot)
+        if (actionButton != null)
         {
-            actionButton.gameObject.SetActive(true);
-            actionLabel.text = "Desequipar";
-        }
-        else if (IsConsumableItem(item))
-        {
-            actionButton.gameObject.SetActive(true);
-            actionLabel.text = "Consumir";
-        }
-        else if (item != ItemType.Key)
-        {
-            actionButton.gameObject.SetActive(true);
-            actionLabel.text = "Equipar";
-        }
-        else
-        {
-            actionButton.gameObject.SetActive(false);
+            if (slot.IsEquipmentSlot)
+            {
+                actionButton.gameObject.SetActive(true);
+                if (actionLabel != null) actionLabel.text = "Desequipar";
+            }
+            else if (IsConsumableItem(item))
+            {
+                actionButton.gameObject.SetActive(true);
+                if (actionLabel != null) actionLabel.text = "Consumir";
+            }
+            else if (item != ItemType.Key)
+            {
+                actionButton.gameObject.SetActive(true);
+                if (actionLabel != null) actionLabel.text = "Equipar";
+            }
+            else
+            {
+                actionButton.gameObject.SetActive(false);
+            }
         }
 
-        dropButton.gameObject.SetActive(item != ItemType.Key);
-        dropLabel.text = Input.GetKey(KeyCode.LeftShift) ? "Dropar Tudo" : "Dropar (1)";
+        if (dropButton != null)
+        {
+            dropButton.gameObject.SetActive(item != ItemType.Key);
+            if (dropLabel != null)
+                dropLabel.text = Input.GetKey(KeyCode.LeftShift) ? "Dropar Tudo" : "Dropar (1)";
+        }
 
         menuRect.gameObject.SetActive(true);
         menuRect.SetAsLastSibling();
-        menuRect.position = screenPosition + new Vector2(6f, -6f);
+        menuRect.position = screenPosition + cursorOffset;
     }
 
     public void Hide()
@@ -146,15 +137,17 @@ public sealed class ItemContextMenu : MonoBehaviour
 
     private bool IsConsumableItem(ItemType item)
     {
-        return item == ItemType.MedicalKit ||
-               item == ItemType.Battery ||
-               item == ItemType.WarmDrink ||
-               item == ItemType.OxygenTank ||
+        return item == ItemType.FungoComum ||
+               item == ItemType.FungoLunaSonos ||
+               item == ItemType.LuminousFungus ||
+               item == ItemType.CarneCrua ||
                item == ItemType.SopaDeCogumelo ||
                item == ItemType.CarneCozida ||
                item == ItemType.SopaDeCogumeloComCarne ||
-               item == ItemType.SubistanciaCalmante ||
                item == ItemType.SubistanciaLuminosa ||
+               item == ItemType.SubistanciaCalmante ||
+               item == ItemType.AguaPotavel ||
+               item == ItemType.GarrafaTermica ||
                item == ItemType.CilindroDeOxigenio;
     }
 

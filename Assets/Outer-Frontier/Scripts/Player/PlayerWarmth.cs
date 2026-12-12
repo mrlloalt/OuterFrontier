@@ -41,8 +41,14 @@ public class PlayerWarmth : MonoBehaviour
 
         bool inSafeZone = SceneManager.GetActiveScene().name == safeSceneName;
 
-        if (inSafeZone) currentWarmth = maxWarmth;
-        else if (isNearFire) currentWarmth += warmRate * Time.deltaTime;
+        if (inSafeZone)
+        {
+            currentWarmth = maxWarmth;
+        }
+        else if (isNearFire)
+        {
+            currentWarmth += warmRate * Time.deltaTime;
+        }
         else
         {
             float currentRate = hasJacket ? coldRateWithJacket : coldRateWithoutJacket;
@@ -50,12 +56,18 @@ public class PlayerWarmth : MonoBehaviour
         }
 
         currentWarmth = Mathf.Clamp(currentWarmth, 0f, maxWarmth);
+
         UpdateWarmthBar();
 
         if (!inSafeZone && currentWarmth / maxWarmth <= 0.30f && playerSanity != null)
+        {
             playerSanity.LoseSanity(coldSanityLoss * Time.deltaTime);
+        }
 
-        if (currentWarmth <= 0f && !inSafeZone) DieFromCold();
+        if (currentWarmth <= 0f && !inSafeZone)
+        {
+            DieFromCold();
+        }
     }
 
     void DieFromCold()
@@ -72,17 +84,16 @@ public class PlayerWarmth : MonoBehaviour
 
     public void SetNearFire(bool value) { isNearFire = value; }
 
-    // NOVO: método centralizado pra qualquer fonte de calor (item, hotbar, save)
-    public void RestoreWarmth(float amount)
-    {
-        currentWarmth = Mathf.Clamp(currentWarmth + amount, 0f, maxWarmth);
-        UpdateWarmthBar();
-    }
-
     public void ResetWarmth()
     {
         currentWarmth = maxWarmth;
         hasDied = false;
+        UpdateWarmthBar();
+    }
+
+    public void RestoreWarmth(float amount)
+    {
+        currentWarmth = Mathf.Clamp(currentWarmth + amount, 0f, maxWarmth);
         UpdateWarmthBar();
     }
 }

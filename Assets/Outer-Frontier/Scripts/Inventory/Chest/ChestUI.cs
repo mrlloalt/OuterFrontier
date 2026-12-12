@@ -8,6 +8,9 @@ public class ChestUI : MonoBehaviour
 {
     public static ChestUI Instance { get; private set; }
 
+    [Header("Configuração de Slots Vazios")]
+    public int playerGridCapacity = 20;
+
     private GameObject runtimeUiRoot;
     private GameObject screenRoot;
     private Transform playerGridParent;
@@ -42,7 +45,7 @@ public class ChestUI : MonoBehaviour
         Canvas canvas = FindFirstObjectByType<Canvas>();
         if (prefab == null || canvas == null)
         {
-            Debug.LogError("[ChestUI] Rode 'Tools > HUD > Criar UI do Bau' antes de testar!");
+            Debug.LogError("[ChestUI] Prefab 'Resources/UI/ChestUI' ou Canvas não encontrado!");
             return false;
         }
 
@@ -55,6 +58,9 @@ public class ChestUI : MonoBehaviour
         chestGridParent = screen.Find("ChestWindow/ChestSlotsPanel");
         slotTemplate = screen.Find("SlotTemplate")?.gameObject;
         chestHeaderText = screen.Find("ChestWindow/ChestHeader")?.GetComponent<TextMeshProUGUI>();
+
+        if (slotTemplate != null)
+            slotTemplate.SetActive(false);
 
         Button closeBtn = screen.Find("CloseButton")?.GetComponent<Button>();
         if (closeBtn != null)
@@ -75,6 +81,7 @@ public class ChestUI : MonoBehaviour
             chestHeaderText.text = $"ITENS NO BAÚ (Máx. {chest.chestCapacity})";
 
         screenRoot.SetActive(true);
+        screenRoot.transform.SetAsLastSibling();
         RefreshUI();
     }
 
@@ -86,10 +93,6 @@ public class ChestUI : MonoBehaviour
         currentChest = null;
         playerInventory = null;
 
-        // Se alguém chamou Close() direto (sem passar por StorageChest.CloseChest),
-        // ainda assim garante que o baú pare de segurar o player.
-        // StorageChest.CloseChest já seta IsChestOpen = false antes de chamar Close(),
-        // então não há recursão infinita.
         if (chest != null && StorageChest.IsChestOpen)
             chest.CloseChest();
     }
@@ -101,21 +104,33 @@ public class ChestUI : MonoBehaviour
 
         if (currentChest == null || playerInventory == null || slotTemplate == null) return;
 
+        // 1. Preenche slots da Mochila + slots vazios até completar playerGridCapacity
         int pIndex = 0;
         foreach (var kvp in playerInventory.GetItemsSnapshot())
         {
             if (kvp.Key == ItemType.Key) continue;
-            CreateSlot(playerGridParent, kvp.Key, kvp.Value, pIndex++, isChestSlot: false);
+            CreateFilledSlot(playerGridParent, kvp.Key, kvp.Value, pIndex++, isChestSlot: false);
+        }
+        while (pIndex < playerGridCapacity)
+        {
+            CreateEmptySlot(playerGridParent);
+            pIndex++;
         }
 
+        // 2. Preenche slots do Baú + slots vazios até completar chestCapacity
         int cIndex = 0;
         foreach (var kvp in ChestStorageManager.GetChestItems(currentChest.chestID))
         {
-            CreateSlot(chestGridParent, kvp.Key, kvp.Value, cIndex++, isChestSlot: true);
+            CreateFilledSlot(chestGridParent, kvp.Key, kvp.Value, cIndex++, isChestSlot: true);
+        }
+        while (cIndex < currentChest.chestCapacity)
+        {
+            CreateEmptySlot(chestGridParent);
+            cIndex++;
         }
     }
 
-    private void CreateSlot(Transform parent, ItemType item, int count, int index, bool isChestSlot)
+    private void CreateFilledSlot(Transform parent, ItemType item, int count, int index, bool isChestSlot)
     {
         GameObject go = Instantiate(slotTemplate, parent, false);
         go.SetActive(true);
@@ -131,7 +146,30 @@ public class ChestUI : MonoBehaviour
 
         Button btn = go.GetComponent<Button>();
         if (btn == null) btn = go.AddComponent<Button>();
+        btn.onClick.RemoveAllListeners();
         btn.onClick.AddListener(() => TransferItem(item, count, isChestSlot));
+    }
+
+    private void CreateEmptySlot(Transform parent)
+    {
+        GameObject go = Instantiate(slotTemplate, parent, false);
+        go.SetActive(true);
+        spawnedSlots.Add(go);
+
+        InventorySlotView view = go.GetComponent<InventorySlotView>();
+        if (view != null)
+            view.Configure(null, go.GetComponent<Image>());
+
+        foreach (var tmp in go.GetComponentsInChildren<TextMeshProUGUI>(true))
+            tmp.text = "";
+
+        Transform iconTr = go.transform.Find("ItemIcon");
+        if (iconTr != null)
+            iconTr.gameObject.SetActive(false);
+
+        Button btn = go.GetComponent<Button>();
+        if (btn != null)
+            btn.interactable = false;
     }
 
     private void TransferItem(ItemType item, int totalCount, bool fromChestToPlayer)

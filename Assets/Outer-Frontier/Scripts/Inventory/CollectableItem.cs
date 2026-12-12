@@ -45,17 +45,6 @@ public class CollectableItem : MonoBehaviour, IInteractable
             if (SaveManager.IsCollected(worldId))
                 Destroy(gameObject);
         }
-        else if (!isDropped)
-        {
-            worldId = SaveManager.WorldId(gameObject);
-        }
-    }
-
-    void Start()
-    {
-        // Voltou pra cena e o item ainda estava em cooldown: continua escondido ate acabar o tempo
-        if (respawns && !isDropped && worldId != null && ItemRespawnTimers.IsWaiting(worldId, respawnTime))
-            StartCoroutine(RespawnRoutine());
     }
 
     public Transform GetInteractionTransform() => transform;
@@ -82,8 +71,6 @@ public class CollectableItem : MonoBehaviour, IInteractable
 
         currentInventory.AddItem(itemType, 0, quantity);
         ApplyEffect();
-        // Item que o jogador dropou e pegou de volta nao conta para quests
-        if (!isDropped) QuestManager.ReportCollection(itemType, Mathf.Max(1, quantity));
 
         if (InteractionUI.Instance != null)
             InteractionUI.Instance.RemoveNearby(this);
@@ -94,12 +81,7 @@ public class CollectableItem : MonoBehaviour, IInteractable
             return;
         }
 
-        if (respawns)
-        {
-            if (worldId == null) worldId = SaveManager.WorldId(gameObject);
-            ItemRespawnTimers.Start(worldId, respawnTime);
-            StartCoroutine(RespawnRoutine());
-        }
+        if (respawns) StartCoroutine(RespawnRoutine());
         else
         {
             SaveManager.MarkCollected(worldId);
@@ -113,10 +95,7 @@ public class CollectableItem : MonoBehaviour, IInteractable
         foreach (Renderer r in itemRenderers) r.enabled = false;
         foreach (Light l in itemLights) l.enabled = false;
 
-        // O relogio e o tempo de gameplay (SaveManager.PlayTime): nao conta no menu, pause ou game over,
-        // e continua contando enquanto o jogador esta em outra cena.
-        while (ItemRespawnTimers.IsWaiting(worldId, respawnTime))
-            yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(respawnTime);
 
         foreach (Renderer r in itemRenderers) r.enabled = true;
         foreach (Light l in itemLights) l.enabled = true;
@@ -160,62 +139,5 @@ public class CollectableItem : MonoBehaviour, IInteractable
             if (InteractionUI.Instance != null)
                 InteractionUI.Instance.RemoveNearby(this);
         }
-    }
-}
-
-/// <summary>
-/// Guarda, por item do cenario, em que momento de gameplay ele volta.
-/// Usa SaveManager.PlayTime como relogio (so avanca jogando, fora do menu/pause/game over).
-/// </summary>
-public static class ItemRespawnTimers
-{
-    static readonly System.Collections.Generic.Dictionary<string, float> respawnAt =
-        new System.Collections.Generic.Dictionary<string, float>();
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { respawnAt.Clear(); }
-
-    public static void Clear() { respawnAt.Clear(); }
-
-    public static System.Collections.Generic.List<string> Export()
-    {
-        var list = new System.Collections.Generic.List<string>();
-        float now = SaveManager.PlayTime;
-        foreach (var kv in respawnAt)
-            if (kv.Value > now)
-                list.Add(kv.Key + "#" + kv.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-        return list;
-    }
-
-    public static void Import(System.Collections.Generic.List<string> saved)
-    {
-        respawnAt.Clear();
-        if (saved == null) return;
-        foreach (string entry in saved)
-        {
-            int cut = entry.LastIndexOf('#');
-            if (cut <= 0) continue;
-            if (float.TryParse(entry.Substring(cut + 1), System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out float at))
-                respawnAt[entry.Substring(0, cut)] = at;
-        }
-    }
-
-    public static void Start(string id, float seconds)
-    {
-        if (string.IsNullOrEmpty(id)) return;
-        respawnAt[id] = SaveManager.PlayTime + Mathf.Max(0f, seconds);
-    }
-
-    public static bool IsWaiting(string id, float maxSeconds)
-    {
-        if (string.IsNullOrEmpty(id)) return false;
-        if (!respawnAt.TryGetValue(id, out float at)) return false;
-
-        float now = SaveManager.PlayTime;
-        // Jogo novo / save carregado com PlayTime menor: o registro antigo nao vale mais
-        if (at - now > maxSeconds + 1f) { respawnAt.Remove(id); return false; }
-        if (now >= at) { respawnAt.Remove(id); return false; }
-        return true;
     }
 }
