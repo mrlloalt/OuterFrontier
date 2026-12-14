@@ -12,8 +12,13 @@ public class StoryIntroManager : MonoBehaviour
     [Header("Referência")]
     public SimpleDialogueUI dialogueUI;
 
-    public bool IntroFinished => introFinishedForSession;
-    public static bool HasFinishedIntro => introFinishedForSession;
+    private const string IntroEventId = "talk:adulto";
+
+    // A fonte da verdade e o diario de missoes (salvo no save e zerado em jogo novo).
+    // Antes era um static que sobrevivia entre jogos: depois de jogar uma vez, um jogo novo
+    // pulava o dialogo inicial; e carregar um save num app recem-aberto repetia a introducao.
+    public bool IntroFinished => HasFinishedIntro;
+    public static bool HasFinishedIntro => QuestManager.Journal != null && QuestManager.Journal.HasEvent(IntroEventId);
     private bool isPlayingSequence;
     private bool isTransitioning;
     private bool isRepeatWarning;
@@ -65,7 +70,6 @@ public class StoryIntroManager : MonoBehaviour
             // Ao voltar à cabana em uma sessão já iniciada, preserva os controles normais.
             PlayerMovement.CanRun = true;
             Flashlight.CanUse = true;
-            
             return;
         }
 
@@ -73,7 +77,6 @@ public class StoryIntroManager : MonoBehaviour
         // Na primeira visita à cabana, a introdução libera esses recursos depois.
         PlayerMovement.CanRun = false;
         Flashlight.CanUse = false;
-        
     }
 
     private void Update()
@@ -202,7 +205,6 @@ public class StoryIntroManager : MonoBehaviour
         PlayerMovement.SetControlsLocked(locked);
         PlayerMovement.CanRun = !locked;
         Flashlight.CanUse = !locked;
-        
     }
 
     private void OnDestroy()

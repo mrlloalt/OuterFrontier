@@ -114,7 +114,7 @@ public sealed class CraftingSceneView : MonoBehaviour
         ui.messageText.transform.SetParent(page, false);
         ui.messageText.gameObject.SetActive(true);
         Position(ui.messageText.rectTransform, 950f, 15f, 900f, 50f);
-        ui.messageText.color = Color.black;
+        ui.messageText.color = Color.white;
         ui.messageText.fontSize = 30f;
         ui.messageText.enableAutoSizing = true;
         ui.messageText.fontSizeMin = 20f;

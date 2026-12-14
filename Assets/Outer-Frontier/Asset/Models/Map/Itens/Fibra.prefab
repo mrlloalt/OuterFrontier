@@ -253,9 +253,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d46055a3f4e1be418cfc43c3ef1464e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CollectableItem
-  itemType: 4
+  itemType: 3
   quantity: 1
   effectType: 0
   effectAmount: 0
   respawns: 1
   respawnTime: 300
+  isDropped: 0

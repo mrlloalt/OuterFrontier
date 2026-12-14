@@ -18,7 +18,7 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour, IInteractable
     [Tooltip("Nome exato da cena que vai ser carregada se o jogador aceitar.")]
     [SerializeField] private string targetSceneName = "Forest";
 
-    private bool hasAskedThisVisit;
+    private bool playerInRange;
     private bool enterForestAfterClosing;
     private bool sessionStarted;
     private CraftingSceneSession session;
@@ -32,14 +32,13 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour, IInteractable
     // --- IInteractable ---
     public Transform GetInteractionTransform() => transform;
 
-    // AGORA USA A VARIÁVEL DO INSPECTOR
     public string GetInteractionName() => interactionName;
 
     public float GetCooldownProgress() => 1f;
 
     public void Interact()
     {
-        if (session != null || hasAskedThisVisit)
+        if (session != null)
             return;
 
         if (PauseManager.IsPaused || GameOverManager.IsGameOver ||
@@ -55,9 +54,11 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour, IInteractable
             return;
         }
 
-        hasAskedThisVisit = true;
         enterForestAfterClosing = false;
         sessionStarted = false;
+
+        if (InteractionUI.Instance != null)
+            InteractionUI.Instance.HidePrompt();
 
         session = new GameObject("BoundaryAdultDialogueSession").AddComponent<CraftingSceneSession>();
         session.Begin(this, playerMovement, BindAdultInterface, OnSessionClosed);
@@ -146,19 +147,25 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour, IInteractable
     {
         session = null;
 
-        if (enterForestAfterClosing && sessionStarted && !GameOverManager.IsGameOver)
+        bool shouldEnter = enterForestAfterClosing && sessionStarted && !GameOverManager.IsGameOver;
+        enterForestAfterClosing = false;
+        sessionStarted = false;
+
+        if (shouldEnter)
         {
+            if (InteractionUI.Instance != null)
+                InteractionUI.Instance.RemoveNearby(this);
+
             if (SceneLoader.Instance != null)
                 SceneLoader.Instance.LoadScene(targetSceneName, "Player");
             else
                 SceneManager.LoadScene(targetSceneName);
+            return;
         }
 
-        enterForestAfterClosing = false;
-        sessionStarted = false;
-
-        if (InteractionUI.Instance != null)
-            InteractionUI.Instance.RemoveNearby(this);
+        // Se apertou NÃO e continua dentro do trigger, garante que o prompt [E] continue disponível
+        if (playerInRange && InteractionUI.Instance != null)
+            InteractionUI.Instance.AddNearby(this);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -166,6 +173,7 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour, IInteractable
         if (!other.CompareTag("Player"))
             return;
 
+        playerInRange = true;
         playerMovement = other.GetComponentInParent<PlayerMovement>();
 
         if (InteractionUI.Instance != null)
@@ -176,6 +184,8 @@ public sealed class ForestBoundaryDialogue : MonoBehaviour, IInteractable
     {
         if (!other.CompareTag("Player"))
             return;
+
+        playerInRange = false;
 
         if (InteractionUI.Instance != null)
             InteractionUI.Instance.RemoveNearby(this);

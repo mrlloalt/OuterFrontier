@@ -64,7 +64,7 @@ public class SaveData
     // Itens do cenario que ja foram coletados
     public List<string> collectedItems = new List<string>();
 
-    // Itens do cenario em cooldown de respawn ("id|tempoDeJogoEmQueVolta")
+    // Itens do cenario em cooldown de respawn ("id#tempoDeJogoEmQueVolta")
     public List<string> itemRespawns = new List<string>();
 
     /// Novo inv

@@ -217,7 +217,16 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
 
     public void Interact()
     {
-        if (playerNearby && !IsMenuOpen) OpenMenu();
+        if (!playerNearby || IsMenuOpen) return;
+
+        // Primeira conversa: toca a introducao antes de abrir o menu de craft
+        if (StoryIntroManager.Instance != null && !StoryIntroManager.Instance.IntroFinished)
+        {
+            StoryIntroManager.Instance.StartIntro();
+            return;
+        }
+
+        OpenMenu();
     }
 
     private void Awake()
@@ -645,8 +654,9 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
                 continue;
 
             FoodOffering food = FoodOfferings[i];
-            int count = playerInventory != null ? playerInventory.GetItemCount(food.Item) : 0;
-            recipeButtons[i].interactable = count > 0;
+            int count = playerInventory != null ? playerInventory.GetTotalItemCount(food.Item) : 0;
+            // Sempre clicavel: sem o alimento, o clique mostra quais itens sao necessarios para faze-lo
+            recipeButtons[i].interactable = true;
             SetButtonLabel(recipeButtons[i], food.Name + "  x" + count);
         }
         SetButtonLabel(recipesBackButton, "Voltar");
@@ -657,18 +667,32 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
         detailMode = DetailMode.Food;
         selectedFood = food;
         FoodOffering offering = GetFoodOffering(food);
-        int count = playerInventory != null ? playerInventory.GetItemCount(food) : 0;
+        int count = playerInventory != null ? playerInventory.GetTotalItemCount(food) : 0;
         bool adultCanEat = AdultStatusManager.CurrentHunger < AdultStatusManager.MaxHunger;
 
         SetVisiblePanel(recipeDetailsPanel);
-        messageText.text = "Confirme a entrega para remover o alimento do inventário.";
-        conversationText.text = adultCanEat
-            ? "Obrigado. Isso vai me ajudar a recuperar as forças."
-            : "Estou sem fome agora; guarde esse alimento para depois.";
-        recipeDetailsText.text = offering.Name + "\n\n" +
-            "Quantidade no inventário: " + count + "\n" +
-            "Recupera " + Mathf.RoundToInt(foodHungerRecovery) + " pontos de fome do Adulto.\n" +
-            "Fome atual: " + Mathf.CeilToInt(AdultStatusManager.CurrentHunger) + "/150";
+        if (count > 0)
+        {
+            messageText.text = "Confirme a entrega para remover o alimento do inventário.";
+            conversationText.text = adultCanEat
+                ? "Obrigado. Isso vai me ajudar a recuperar as forças."
+                : "Estou sem fome agora; guarde esse alimento para depois.";
+            recipeDetailsText.text = offering.Name + "\n\n" +
+                "Quantidade no inventário: " + count + "\n" +
+                "Recupera " + Mathf.RoundToInt(foodHungerRecovery) + " pontos de fome do Adulto.\n" +
+                "Fome atual: " + Mathf.CeilToInt(AdultStatusManager.CurrentHunger) + "/150";
+        }
+        else
+        {
+            // Sem o alimento: mostra o que precisa para fabricá-lo
+            Recipe recipe = FindRecipeFor(food);
+            messageText.text = "Você ainda não tem este alimento.";
+            conversationText.text = "Se me trouxer os ingredientes, a gente prepara na cabana.";
+            recipeDetailsText.text = offering.Name + "\n\n" +
+                (recipe != null
+                    ? BuildIngredientList(recipe) + "\nFabrique em \"Craft\"."
+                    : "Este alimento não pode ser fabricado agora.\nProcure por ele durante a exploração.");
+        }
         ResetDetailsScroll();
 
         recipeCraftButton.gameObject.SetActive(true);
@@ -856,6 +880,13 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
         messageText.text = "Alimento entregue. Fome do Adulto +" + Mathf.RoundToInt(recovered) + ".";
     }
 
+    private Recipe FindRecipeFor(ItemType output)
+    {
+        foreach (Recipe recipe in activeRecipes)
+            if (recipe.Output == output) return recipe;
+        return null;
+    }
+
     private static FoodOffering GetFoodOffering(ItemType food)
     {
         foreach (FoodOffering offering in FoodOfferings)
@@ -900,7 +931,7 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
         StringBuilder builder = new StringBuilder("Materiais necessarios:\n\n");
         foreach (KeyValuePair<ItemType, int> ingredient in recipe.Ingredients)
         {
-            int owned = playerInventory != null ? playerInventory.GetItemCount(ingredient.Key) : 0;
+            int owned = playerInventory != null ? playerInventory.GetTotalItemCount(ingredient.Key) : 0;
             builder.Append(GetItemName(ingredient.Key)).Append(": ")
                 .Append(owned).Append(" / ").Append(ingredient.Value).Append('\n');
         }
@@ -938,21 +969,7 @@ public sealed class CraftingNpc : MonoBehaviour, IInteractable
             recipeButtons.Add(button);
             CraftingSceneView sceneView = FindAnyObjectByType<CraftingSceneView>();
             if (sceneView != null)
-            {
-                RectTransform recipeRect = button.GetComponent<RectTransform>();
-                recipeRect.sizeDelta = new Vector2(880f, 74f);
-                TextMeshProUGUI recipeLabel = button.GetComponentInChildren<TextMeshProUGUI>(true);
-                if (recipeLabel != null)
-                {
-                    recipeLabel.enableAutoSizing = true;
-                    recipeLabel.fontSizeMin = 25f;
-                    recipeLabel.fontSizeMax = 35f;
-                    recipeLabel.fontSize = 35f;
-                    recipeLabel.color = Color.white;
-                }
-                Image recipeImage = button.GetComponent<Image>();
-                if (recipeImage != null) { recipeImage.sprite = Resources.Load<Sprite>("UI/Crafting/OptionBrush"); recipeImage.color = Color.white; }
-            }
+                sceneView.StyleGeneratedOptions(content);
         }
         return true;
     }

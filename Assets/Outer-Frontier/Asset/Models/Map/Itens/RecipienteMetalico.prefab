@@ -95,7 +95,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -117,3 +117,8 @@ MonoBehaviour:
   itemName: "Recipiente Met\xE1lico"
   itemID: 19
   quantity: 1
+  effectType: 0
+  effectAmount: 50
+  respawns: 0
+  respawnTime: 300
+  isDropped: 0

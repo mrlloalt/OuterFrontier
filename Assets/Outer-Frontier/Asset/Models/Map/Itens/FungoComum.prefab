@@ -11,8 +11,8 @@ GameObject:
   - component: {fileID: 5009153047192111667}
   - component: {fileID: 9072693152737361932}
   - component: {fileID: 637240458934407145}
-  - component: {fileID: 7577340793061154821}
   - component: {fileID: 6672798812846935700}
+  - component: {fileID: -8618456146713606067}
   m_Layer: 0
   m_Name: FungoComum
   m_TagString: Untagged
@@ -93,24 +93,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &7577340793061154821
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 678625046550181429}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0d46055a3f4e1be418cfc43c3ef1464e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CollectableItem
-  itemType: 0
-  quantity: 1
-  effectType: 0
-  effectAmount: 0
-  respawns: 1
-  respawnTime: 300
 --- !u!65 &6672798812846935700
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -132,6 +114,27 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 10.6586895, y: 8.785164, z: 11.623243}
   m_Center: {x: 1.2017372, y: 3.303018, z: 0.21893}
+--- !u!114 &-8618456146713606067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 678625046550181429}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20badeabb27b41a43a3ff32f9ff9de87, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickableItem
+  itemType: 0
+  itemName: Fungo Comum
+  itemID: 1
+  quantity: 1
+  effectType: 0
+  effectAmount: 50
+  respawns: 0
+  respawnTime: 300
+  isDropped: 0
 --- !u!1 &2930771846376611379
 GameObject:
   m_ObjectHideFlags: 0

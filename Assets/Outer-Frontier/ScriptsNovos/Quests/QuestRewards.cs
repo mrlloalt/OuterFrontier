@@ -24,6 +24,8 @@ public static class QuestRewards
         { "missao_1_2", new[] { new Reward(ItemType.SopaDeCogumelo, 1) } },
         { "missao_1_3", new[] { new Reward(ItemType.RecipienteMetalico, 1) } },
         { "missao_1_4", new[] { new Reward(ItemType.PeDeCabra, 1), new Reward(ItemType.SopaDeCogumeloComCarne, 1) } },
+        { "missao_3_1", new[] { new Reward(ItemType.Sucata, 2) } },
+        { "missao_3_2", new[] { new Reward(ItemType.Sucata, 2) } },
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

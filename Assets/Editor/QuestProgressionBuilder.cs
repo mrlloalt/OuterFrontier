@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// Cria (ou atualiza) as missões do PDF "Progressão de Missões" e coloca todas, em ordem, no QuestCatalog.
-/// Menu: Tools > Quests > Criar missões da progressão (Ato I e II).
+/// Menu: Tools > Quests > Criar missões da progressão (Ato I, II e III).
 /// Pode ser rodado de novo sem duplicar: ele sobrescreve apenas os assets "Missao_*".
 /// </summary>
 public static class QuestProgressionBuilder
@@ -18,9 +18,10 @@ public static class QuestProgressionBuilder
 
     private const string Act1 = "Os Últimos Sobreviventes";
     private const string Act2 = "A busca por uma saída";
+    private const string Act3 = "Sinal";
 
-    private static QuestData.Objective Story(string id, string text, string eventId) =>
-        new QuestData.Objective { id = id, description = text, type = QuestObjectiveType.StoryEvent, eventId = eventId };
+    private static QuestData.Objective Story(string id, string text, string eventId, bool trackBefore = false) =>
+        new QuestData.Objective { id = id, description = text, type = QuestObjectiveType.StoryEvent, eventId = eventId, trackBeforeActivation = trackBefore };
 
     private static QuestData.Objective Collect(string id, string text, ItemType item, int amount = 1) =>
         new QuestData.Objective { id = id, description = text, type = QuestObjectiveType.CollectItem, item = item, requiredAmount = amount };
@@ -28,7 +29,7 @@ public static class QuestProgressionBuilder
     private static QuestData.Objective Craft(string id, string text, ItemType item, int amount = 1) =>
         new QuestData.Objective { id = id, description = text, type = QuestObjectiveType.CraftItem, item = item, requiredAmount = amount };
 
-    [MenuItem("Tools/Quests/Criar missões da progressão (Ato I e II)")]
+    [MenuItem("Tools/Quests/Criar missões da progressão (Ato I, II e III)")]
     public static void Build()
     {
         Directory.CreateDirectory(Dir);
@@ -76,6 +77,26 @@ public static class QuestProgressionBuilder
             Collect("coletar_ferro", "Coletar 1 ferro", ItemType.Ferro, 1),
             Collect("coletar_zinco", "Coletar 1 zinco", ItemType.Zinco, 1),
             Craft("fabricar_pe_de_cabra", "Fabricar o Pé de Cabra", ItemType.PeDeCabra, 1)));
+
+        // ---------------- ATO III: Sinal ----------------
+        // Os objetivos de história dependem de eventos (QuestEventRelay / QuestManager.ReportEvent).
+        // Os que podem ser feitos fora de ordem aceitam descobertas anteriores (trackBefore = true).
+        list.Add(Make("Missao_3_1_UltimosPreparativos", "missao_3_1", "Últimos Preparativos", 3, Act3,
+            "Ao entrar no bunker, o garoto encontra a Sala do Painel Geral. Ela parece estar trancada e inacessível: é preciso encontrar uma forma de entrar na sala.",
+            Story("entrar_sala_painel", "Encontrar uma forma de entrar na Sala do Painel Geral", "painel_geral_porta_aberta", true)));
+
+        list.Add(Make("Missao_3_2_RumoAsProfundezas", "missao_3_2", "Rumo às Profundezas", 3, Act3,
+            "No interior do bunker, o garoto utiliza o módulo de energia recuperado para destravar a comporta principal do corredor e acessar o nível mais profundo da instalação.",
+            Story("inserir_modulo_energia", "Inserir o Módulo de Energia no painel da comporta bloqueada", "comporta_modulo_inserido", true)));
+
+        list.Add(Make("Missao_3_3_CacadaNaCamaraDeBritagem", "missao_3_3", "Caçada na Câmara de Britagem", 3, Act3,
+            "Ao encontrar o manual de operação na Sala de Reuniões, o garoto descobre como reativar a prensa industrial e decide usar o sistema para eliminar a criatura de uma vez por todas.",
+            Story("valvula_limpeza", "Instalar a 1ª válvula (Sala de Limpeza) na Sala de Encanamento", "valvula_limpeza_instalada", true),
+            Story("valvula_armazenagem", "Instalar a 2ª válvula (Sala de Armazenagem 2) na Sala de Encanamento", "valvula_armazenagem_instalada", true),
+            Story("restaurar_energia_britadora", "Ir até a Sala da Elétrica e restaurar a energia da britadora", "britadora_energia_restaurada", true),
+            Story("emissor_de_som", "Coletar o Emissor de Som no Laboratório", "emissor_som_coletado", true),
+            Story("prender_criatura", "Prender a criatura na britadora e acioná-la", "criatura_presa_britadora"),
+            Story("matar_criatura", "Matar a criatura", "criatura_eliminada")));
 
         list.Add(Make("Missao_Principal_SinalParaCasa", "missao_principal_sinal", "O Sinal para Casa", 0, "",
             "Para escapar do planeta e enviar um pedido de socorro, o garoto precisa concluir o comunicador que vem sendo construído ao longo dos anos. Para isso, deve vasculhar a região atrás das peças restantes, entregá-las ao adulto na cabana e finalizar o conserto do transmissor.",

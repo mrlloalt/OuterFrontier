@@ -111,6 +111,7 @@ public static class SaveManager
         session = null;
         restartScene = null;
         collected.Clear();
+        ItemRespawnTimers.Clear();
         PlayTime = 0f;
     }
 
@@ -287,6 +288,7 @@ public static class SaveManager
         }
 
         d.collectedItems = new List<string>(collected);
+        d.itemRespawns = ItemRespawnTimers.Export();
         return d;
     }
 
@@ -382,6 +384,7 @@ public static class SaveManager
         collected.Clear();
         if (d.collectedItems != null)
             foreach (string id in d.collectedItems) collected.Add(id);
+        ItemRespawnTimers.Import(d.itemRespawns);
 
         // Zera os estados estaticos da sessao anterior
         Time.timeScale = 1f;

@@ -11,8 +11,14 @@ public class CrowbarDoor : MonoBehaviour
     public string doorID;
 
     [Header("Configuração da Porta")]
-    [Tooltip("Objeto da porta que vai sumir ao abrir. Se vazio, desativa este próprio objeto.")]
+    [Tooltip("Objeto da porta (ou pai com Animator). Se vazio, usa este próprio objeto.")]
     public GameObject doorToOpen;
+    [Tooltip("Animator da porta. Se vazio, procura automaticamente neste objeto ou no Door To Open.")]
+    public Animator doorAnimator;
+    [Tooltip("Nome do parâmetro Trigger no Animator para abrir a porta.")]
+    public string openTriggerName = "Open";
+    [Tooltip("Colisor sólido da porta (não o Trigger de interação) que será desligado ao abrir.")]
+    public Collider blockingCollider;
     [Min(0.2f)] public float holdDuration = 1.8f;
 
     [Header("Textos na Tela")]
@@ -47,13 +53,23 @@ public class CrowbarDoor : MonoBehaviour
         return $"{sceneName}_{gameObject.name}_{Mathf.RoundToInt(pos.x)}_{Mathf.RoundToInt(pos.y)}_{Mathf.RoundToInt(pos.z)}";
     }
 
+    private void Awake()
+    {
+        if (doorAnimator == null)
+        {
+            GameObject target = doorToOpen != null ? doorToOpen : gameObject;
+            doorAnimator = target.GetComponent<Animator>();
+            if (doorAnimator == null)
+                doorAnimator = target.GetComponentInChildren<Animator>();
+        }
+    }
+
     private void Start()
     {
         if (openedDoors.Contains(GetUniqueID()))
         {
             isOpened = true;
-            GameObject target = doorToOpen != null ? doorToOpen : gameObject;
-            target.SetActive(false);
+            ApplyOpenedState(instant: true);
             return;
         }
 
@@ -153,10 +169,29 @@ public class CrowbarDoor : MonoBehaviour
         if (CrowbarPromptUI.Instance != null)
             CrowbarPromptUI.Instance.Hide(this);
 
-        GameObject target = doorToOpen != null ? doorToOpen : gameObject;
-        target.SetActive(false);
+        ApplyOpenedState(instant: false);
 
         onDoorOpened?.Invoke();
+    }
+
+    private void ApplyOpenedState(bool instant)
+    {
+        if (blockingCollider != null)
+            blockingCollider.enabled = false;
+
+        if (doorAnimator != null)
+        {
+            if (instant)
+                doorAnimator.Play(openTriggerName, 0, 1f);
+            else
+                doorAnimator.SetTrigger(openTriggerName);
+        }
+        else
+        {
+            // Fallback: se não houver Animator configurado, desativa o objeto como antes
+            GameObject target = doorToOpen != null ? doorToOpen : gameObject;
+            target.SetActive(false);
+        }
     }
 
     private bool IsCrowbarSelected()

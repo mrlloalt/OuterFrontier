@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class ChestUI : MonoBehaviour
@@ -106,7 +107,7 @@ public class ChestUI : MonoBehaviour
 
         // 1. Preenche slots da Mochila + slots vazios até completar playerGridCapacity
         int pIndex = 0;
-        foreach (var kvp in playerInventory.GetItemsSnapshot())
+        foreach (var kvp in GetPlayerItems())
         {
             if (kvp.Key == ItemType.Key) continue;
             CreateFilledSlot(playerGridParent, kvp.Key, kvp.Value, pIndex++, isChestSlot: false);
@@ -130,6 +131,21 @@ public class ChestUI : MonoBehaviour
         }
     }
 
+    // Mochila + itens equipados na hotbar (o AddItem equipa automaticamente, entao boa parte fica la)
+    private Dictionary<ItemType, int> GetPlayerItems()
+    {
+        Dictionary<ItemType, int> all = new Dictionary<ItemType, int>(playerInventory.GetItemsSnapshot());
+        for (int i = 0; i < PlayerInventory.EquipmentSlotCount; i++)
+        {
+            ItemType? equipped = playerInventory.GetEquippedItem(i);
+            if (!equipped.HasValue) continue;
+            int qty = playerInventory.GetEquippedQuantity(i);
+            if (qty <= 0) continue;
+            all[equipped.Value] = all.TryGetValue(equipped.Value, out int current) ? current + qty : qty;
+        }
+        return all;
+    }
+
     private void CreateFilledSlot(Transform parent, ItemType item, int count, int index, bool isChestSlot)
     {
         GameObject go = Instantiate(slotTemplate, parent, false);
@@ -144,10 +160,13 @@ public class ChestUI : MonoBehaviour
             view.SetItem(item, count, displayName, index, false);
         }
 
-        Button btn = go.GetComponent<Button>();
-        if (btn == null) btn = go.AddComponent<Button>();
-        btn.onClick.RemoveAllListeners();
-        btn.onClick.AddListener(() => TransferItem(item, count, isChestSlot));
+        // Clique proprio: o InventorySlotView tem arraste, e um tremidinha do mouse durante o clique
+        // iniciava o arraste e cancelava o Button.onClick. Aqui o clique vale mesmo com pequeno movimento.
+        Button oldButton = go.GetComponent<Button>();
+        if (oldButton != null) Destroy(oldButton);
+        ChestSlotClick click = go.GetComponent<ChestSlotClick>();
+        if (click == null) click = go.AddComponent<ChestSlotClick>();
+        click.OnClick = () => TransferItem(item, count, isChestSlot);
     }
 
     private void CreateEmptySlot(Transform parent)
@@ -193,5 +212,31 @@ public class ChestUI : MonoBehaviour
         }
 
         RefreshUI();
+    }
+}
+
+/// <summary>Clique esquerdo num slot do baú. Tolera pequeno movimento do mouse (não conta como arraste).</summary>
+internal sealed class ChestSlotClick : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+{
+    public System.Action OnClick;
+    private Vector2 downPosition;
+    private bool downValid;
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        downValid = eventData.button == PointerEventData.InputButton.Left;
+        downPosition = eventData.position;
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        if (!downValid || eventData.button != PointerEventData.InputButton.Left) return;
+        downValid = false;
+
+        RectTransform rect = transform as RectTransform;
+        Camera cam = eventData.pressEventCamera;
+        bool inside = rect != null && RectTransformUtility.RectangleContainsScreenPoint(rect, eventData.position, cam);
+        if (inside && (eventData.position - downPosition).sqrMagnitude < 60f * 60f)
+            OnClick?.Invoke();
     }
 }

@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 8143819171036724455}
   - component: {fileID: 5515316789132420406}
   - component: {fileID: 2589442356214436676}
-  - component: {fileID: 2210226516857282168}
+  - component: {fileID: -1176069099828435849}
   m_Layer: 0
   m_Name: FungoLunaSonos
   m_TagString: Untagged
@@ -114,7 +114,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.2, y: 0.125, z: 0.2}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &2210226516857282168
+--- !u!114 &-1176069099828435849
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -123,15 +123,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 6502720523743779655}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0d46055a3f4e1be418cfc43c3ef1464e, type: 3}
+  m_Script: {fileID: 11500000, guid: 20badeabb27b41a43a3ff32f9ff9de87, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CollectableItem
-  itemType: 2
+  m_EditorClassIdentifier: Assembly-CSharp::PickableItem
+  itemType: 1
+  itemName: Fungo Luna Sonos
+  itemID: 2
   quantity: 1
   effectType: 0
-  effectAmount: 0
-  respawns: 1
+  effectAmount: 50
+  respawns: 0
   respawnTime: 300
+  isDropped: 0
 --- !u!1 &7646043632453214607
 GameObject:
   m_ObjectHideFlags: 0

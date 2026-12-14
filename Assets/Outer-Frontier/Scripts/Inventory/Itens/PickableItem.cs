@@ -37,22 +37,18 @@ public class PickableItem : MonoBehaviour, IInteractable
     // Marcado pelo sistema de drop: item dropado pelo jogador some de vez ao ser coletado
     [HideInInspector] public bool isDropped;
 
-    // Guarda o horário exato (Time.time) em que cada item poderá reaparecer
-    private static readonly Dictionary<string, float> respawnTimers = new Dictionary<string, float>();
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetRespawnTimers() => respawnTimers.Clear();
-
-    public static void ResetAllRespawns() => respawnTimers.Clear();
-
     private PlayerInventory currentInventory;
     private string worldId;
-    private string respawnUniqueId;
 
     private Collider itemCollider;
     private Renderer[] itemRenderers;
     private Light[] itemLights;
     private Coroutine activeRespawnCoroutine;
+
+    // Verdadeiro so quando o item esta "no mundo" (visivel e pegavel)
+    private bool available = true;
+
+    public static void ResetAllRespawns() => ItemRespawnTimers.Clear();
 
     void Awake()
     {
@@ -63,55 +59,45 @@ public class PickableItem : MonoBehaviour, IInteractable
         if (itemCollider != null) itemCollider.isTrigger = true;
 
         worldId = SaveManager.WorldId(gameObject);
-        respawnUniqueId = BuildRespawnUniqueId();
 
-        // Itens únicos (sem respawn) já coletados são destruídos
-        if (!respawns && !isDropped)
+        // Itens unicos (sem respawn) ja coletados sao destruidos
+        if (!respawns && !isDropped && SaveManager.IsCollected(worldId))
         {
-            if (SaveManager.IsCollected(worldId))
-            {
-                Destroy(gameObject);
-                return;
-            }
+            SetAvailable(false);
+            Destroy(gameObject);
         }
     }
 
     void OnEnable()
     {
+        if (!respawns && !isDropped && SaveManager.IsCollected(SaveManager.WorldId(gameObject))) return;
         CheckRespawnState();
     }
 
-    private string BuildRespawnUniqueId()
+    void OnDisable()
     {
-        string sceneName = SceneManager.GetActiveScene().name;
-        Vector3 pos = transform.position;
-        return $"{sceneName}_{gameObject.name}_{itemType}_{Mathf.RoundToInt(pos.x * 10f)}_{Mathf.RoundToInt(pos.y * 10f)}_{Mathf.RoundToInt(pos.z * 10f)}";
+        activeRespawnCoroutine = null;
     }
 
     private void CheckRespawnState()
     {
         if (!respawns || isDropped)
         {
-            SetVisualState(true);
+            SetAvailable(true);
             return;
         }
 
-        if (respawnTimers.TryGetValue(respawnUniqueId, out float readyTime))
+        // O cooldown e medido em tempo de gameplay (SaveManager.PlayTime): continua correndo em outras cenas
+        // e nao conta no menu/pause/game over. Se ainda esta esperando, o item nasce escondido e sem prompt.
+        if (ItemRespawnTimers.IsWaiting(worldId, respawnTime))
         {
-            float remaining = readyTime - Time.time;
-            if (remaining > 0f)
-            {
-                if (activeRespawnCoroutine != null)
-                    StopCoroutine(activeRespawnCoroutine);
-
-                activeRespawnCoroutine = StartCoroutine(RespawnRoutine(remaining));
-                return;
-            }
-
-            respawnTimers.Remove(respawnUniqueId);
+            SetAvailable(false);
+            if (activeRespawnCoroutine != null) StopCoroutine(activeRespawnCoroutine);
+            activeRespawnCoroutine = StartCoroutine(RespawnRoutine());
+            return;
         }
 
-        SetVisualState(true);
+        SetAvailable(true);
     }
 
     public Transform GetInteractionTransform() => transform;
@@ -132,6 +118,8 @@ public class PickableItem : MonoBehaviour, IInteractable
 
     public void Interact()
     {
+        // Item escondido (em cooldown) nunca pode ser pego, mesmo que o prompt tenha sobrado na tela
+        if (!available) return;
         Collect();
     }
 
@@ -139,7 +127,11 @@ public class PickableItem : MonoBehaviour, IInteractable
     {
         if (currentInventory == null) return;
 
+        // Marca como indisponivel ANTES de qualquer coisa, para nao pegar duas vezes
+        SetAvailable(false);
+
         currentInventory.AddItem(itemType, itemID, quantity);
+        if (!isDropped) QuestManager.ReportCollection(itemType, Mathf.Max(1, quantity));
         ApplyEffect();
 
         if (InteractionUI.Instance != null)
@@ -153,12 +145,12 @@ public class PickableItem : MonoBehaviour, IInteractable
 
         if (respawns)
         {
-            respawnTimers[respawnUniqueId] = Time.time + respawnTime;
+            ItemRespawnTimers.Start(worldId, respawnTime);
 
             if (activeRespawnCoroutine != null)
                 StopCoroutine(activeRespawnCoroutine);
 
-            activeRespawnCoroutine = StartCoroutine(RespawnRoutine(respawnTime));
+            activeRespawnCoroutine = StartCoroutine(RespawnRoutine());
         }
         else
         {
@@ -167,29 +159,37 @@ public class PickableItem : MonoBehaviour, IInteractable
         }
     }
 
-    private IEnumerator RespawnRoutine(float delay)
+    private IEnumerator RespawnRoutine()
     {
-        SetVisualState(false);
+        while (ItemRespawnTimers.IsWaiting(worldId, respawnTime))
+            yield return new WaitForSeconds(0.5f);
 
-        yield return new WaitForSeconds(delay);
-
-        respawnTimers.Remove(respawnUniqueId);
         activeRespawnCoroutine = null;
-        SetVisualState(true);
+        SetAvailable(true);
     }
 
-    private void SetVisualState(bool visible)
+    private void SetAvailable(bool value)
     {
-        if (itemCollider != null) itemCollider.enabled = visible;
+        available = value;
+
+        if (itemCollider != null) itemCollider.enabled = value;
         if (itemRenderers != null)
         {
             foreach (Renderer r in itemRenderers)
-                if (r != null) r.enabled = visible;
+                if (r != null) r.enabled = value;
         }
         if (itemLights != null)
         {
             foreach (Light l in itemLights)
-                if (l != null) l.enabled = visible;
+                if (l != null) l.enabled = value;
+        }
+
+        if (!value)
+        {
+            // Some o prompt na hora, ja que desligar o collider nem sempre dispara OnTriggerExit
+            currentInventory = null;
+            if (InteractionUI.Instance != null)
+                InteractionUI.Instance.RemoveNearby(this);
         }
     }
 
@@ -219,7 +219,7 @@ public class PickableItem : MonoBehaviour, IInteractable
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player")) return;
+        if (!available || !other.CompareTag("Player")) return;
 
         currentInventory = other.GetComponentInParent<PlayerInventory>();
         if (InteractionUI.Instance != null)
@@ -239,5 +239,63 @@ public class PickableItem : MonoBehaviour, IInteractable
     {
         if (InteractionUI.Instance != null)
             InteractionUI.Instance.RemoveNearby(this);
+    }
+}
+
+
+/// <summary>
+/// Guarda, por item do cenario, em que momento de gameplay ele volta.
+/// Usa SaveManager.PlayTime como relogio (so avanca jogando, fora do menu/pause/game over).
+/// Persistido no save (SaveData.itemRespawns).
+/// </summary>
+public static class ItemRespawnTimers
+{
+    private static readonly Dictionary<string, float> respawnAt = new Dictionary<string, float>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { respawnAt.Clear(); }
+
+    public static void Clear() { respawnAt.Clear(); }
+
+    public static List<string> Export()
+    {
+        List<string> list = new List<string>();
+        float now = SaveManager.PlayTime;
+        foreach (KeyValuePair<string, float> kv in respawnAt)
+            if (kv.Value > now)
+                list.Add(kv.Key + "#" + kv.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        return list;
+    }
+
+    public static void Import(List<string> saved)
+    {
+        respawnAt.Clear();
+        if (saved == null) return;
+        foreach (string entry in saved)
+        {
+            int cut = entry.LastIndexOf('#');
+            if (cut <= 0) continue;
+            if (float.TryParse(entry.Substring(cut + 1), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float at))
+                respawnAt[entry.Substring(0, cut)] = at;
+        }
+    }
+
+    public static void Start(string id, float seconds)
+    {
+        if (string.IsNullOrEmpty(id)) return;
+        respawnAt[id] = SaveManager.PlayTime + Mathf.Max(0f, seconds);
+    }
+
+    public static bool IsWaiting(string id, float maxSeconds)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        if (!respawnAt.TryGetValue(id, out float at)) return false;
+
+        float now = SaveManager.PlayTime;
+        // Jogo novo / save carregado com PlayTime menor: o registro antigo nao vale mais
+        if (at - now > maxSeconds + 1f) { respawnAt.Remove(id); return false; }
+        if (now >= at) { respawnAt.Remove(id); return false; }
+        return true;
     }
 }

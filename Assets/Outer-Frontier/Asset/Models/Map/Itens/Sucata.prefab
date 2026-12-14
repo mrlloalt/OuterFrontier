@@ -95,7 +95,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -113,7 +113,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20badeabb27b41a43a3ff32f9ff9de87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PickableItem
-  itemType: 11
+  itemType: 10
   itemName: Sucata
   itemID: 11
   quantity: 1
+  effectType: 0
+  effectAmount: 50
+  respawns: 0
+  respawnTime: 300
+  isDropped: 0
